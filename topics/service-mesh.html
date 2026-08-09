@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service Mesh · Learning Hub</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: oklch(0.155 0.008 110);
+    --surface: oklch(0.195 0.010 110);
+    --surface-2: oklch(0.24 0.012 110);
+    --line: oklch(0.32 0.015 110);
+    --ink: oklch(0.93 0.010 110);
+    --ink-muted: oklch(0.72 0.020 110);
+    --accent: oklch(0.80 0.145 115);
+    --accent-ink: oklch(0.20 0.02 115);
+    --warn: oklch(0.72 0.115 45);
+    --code-k: oklch(0.80 0.145 115);
+    --code-t: oklch(0.78 0.09 200);
+    --code-s: oklch(0.78 0.10 60);
+    --code-c: oklch(0.60 0.02 110);
+    --code-f: oklch(0.85 0.06 340);
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: oklch(1 0 0);
+    --surface: oklch(0.965 0.004 110);
+    --surface-2: oklch(0.93 0.006 110);
+    --line: oklch(0.86 0.01 110);
+    --ink: oklch(0.24 0.015 110);
+    --ink-muted: oklch(0.46 0.02 110);
+    --accent: oklch(0.46 0.095 112);
+    --accent-ink: oklch(0.99 0 0);
+    --warn: oklch(0.55 0.13 45);
+    --code-k: oklch(0.46 0.095 112);
+    --code-t: oklch(0.45 0.10 230);
+    --code-s: oklch(0.50 0.11 55);
+    --code-c: oklch(0.55 0.02 110);
+    --code-f: oklch(0.48 0.13 340);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.7;
+    transition: background 200ms ease-out, color 200ms ease-out;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 1.25rem;
+    background: color-mix(in oklch, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .crumb { font-size: 0.9375rem; color: var(--ink-muted); text-decoration: none; }
+  .crumb:hover { color: var(--accent); }
+  .crumb::before { content: "←"; margin-right: 0.5ch; }
+  .theme-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 8px; padding: 0.35rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.875rem;
+    transition: background 150ms ease-out, border-color 150ms ease-out;
+  }
+  .theme-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+  .theme-btn:focus-visible, .crumb:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .layout { display: grid; grid-template-columns: 1fr; max-width: 76rem; margin: 0 auto; padding: 0 1.25rem; }
+  @media (min-width: 1100px) { .layout { grid-template-columns: minmax(0,1fr) 15rem; gap: 3rem; } }
+  main { max-width: 72ch; margin: 0 auto; padding: 2.5rem 0 6rem; min-width: 0; }
+  nav.toc { display: none; }
+  @media (min-width: 1100px) {
+    nav.toc { display: block; position: sticky; top: 4.5rem; align-self: start; padding-top: 2.5rem; font-size: 0.875rem; }
+    nav.toc ol { list-style: none; margin: 0.5rem 0 0; padding: 0; border-left: 1px solid var(--line); }
+    nav.toc a { display: block; padding: 0.3rem 0 0.3rem 0.9rem; color: var(--ink-muted); text-decoration: none; transition: color 200ms ease-out; margin-left: -1px; border-left: 1px solid transparent; }
+    nav.toc a:hover { color: var(--ink); }
+    nav.toc a.active { color: var(--accent); border-left-color: var(--accent); }
+    nav.toc .toc-title { color: var(--ink-muted); font-size: 0.8125rem; }
+  }
+
+  h1 { font-size: 2.4rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 0.5rem; text-wrap: balance; }
+  h2 { font-size: 1.5625rem; letter-spacing: -0.01em; margin: 3rem 0 0.75rem; text-wrap: balance; }
+  h3 { font-size: 1.25rem; margin: 2rem 0 0.5rem; text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+  .meta { color: var(--ink-muted); font-size: 0.9375rem; margin-bottom: 2rem; }
+  .meta .cat { color: var(--accent); }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  strong { font-weight: 650; }
+
+  .tldr {
+    border: 1px solid color-mix(in oklch, var(--accent) 40%, var(--line));
+    background: color-mix(in oklch, var(--accent) 8%, var(--surface));
+    border-radius: 12px; padding: 1rem 1.25rem; margin: 0 0 1rem;
+  }
+  .tldr .label { font-weight: 650; color: var(--accent); }
+
+  .callout { border-radius: 12px; padding: 0.9rem 1.15rem; margin: 1.25rem 0; border: 1px solid; font-size: 0.9375rem; }
+  .callout .label { font-weight: 650; display: block; margin-bottom: 0.15rem; }
+  .callout.note { border-color: color-mix(in oklch, var(--accent) 35%, var(--line)); background: color-mix(in oklch, var(--accent) 6%, var(--surface)); }
+  .callout.note .label { color: var(--accent); }
+  .callout.warn { border-color: color-mix(in oklch, var(--warn) 45%, var(--line)); background: color-mix(in oklch, var(--warn) 8%, var(--surface)); }
+  .callout.warn .label { color: var(--warn); }
+
+  pre {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 1rem 1.15rem; overflow-x: auto; font-size: 0.875rem; line-height: 1.6;
+  }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  p code, li code, td code {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0.08em 0.35em; font-size: 0.875em;
+  }
+  .file { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 0.8125rem; color: var(--ink-muted); margin: 1.25rem 0 -0.75rem; }
+  .k { color: var(--code-k); } .t { color: var(--code-t); } .s { color: var(--code-s); }
+  .c { color: var(--code-c); font-style: italic; } .f { color: var(--code-f); }
+
+  table { border-collapse: collapse; width: 100%; margin: 1.25rem 0; font-size: 0.9375rem; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--line); padding: 0.55rem 0.8rem; text-align: left; vertical-align: top; }
+  th { background: var(--surface); font-weight: 650; }
+  td:first-child { white-space: nowrap; font-weight: 650; }
+
+  .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; overflow-x: auto; margin: 1.25rem 0; }
+  .diagram pre { background: none; border: none; padding: 0; margin: 0; font-size: 0.8125rem; line-height: 1.5; }
+  .diagram .hl { color: var(--accent); }
+  .diagram .dim { color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="crumb" href="../index.html">Learning map</a>
+  <button class="theme-btn" id="themeBtn" aria-label="Toggle color theme">◐ theme</button>
+</header>
+
+<div class="layout">
+<main>
+  <h1>Service Mesh</h1>
+  <p class="meta"><span class="cat">Communication</span> · added 2026-07-23 · related: <a href="sidecar.html">Sidecar Pattern</a> · <a href="service-discovery.html">Service Discovery</a> · <a href="grpc.html">gRPC</a></p>
+
+  <div class="tldr">
+    <span class="label">TLDR —</span> A service mesh is a <strong>dedicated infrastructure layer for service-to-service (east-west) traffic</strong>: a <a href="sidecar.html">sidecar proxy</a> next to every service (the <em>data plane</em>) plus a coordinator that configures them all (the <em>control plane</em>). It gives you mTLS, retries, timeouts, per-request load balancing, canary routing, and uniform metrics — <em>without touching application code</em>. It is NOT a replacement for your YARP gateway (that's north-south). For Microtec: much of a mesh's value is already delivered by the <code>Microtec.*</code> packages, so this is a "know when you've outgrown the packages" lesson, not a "go install Istio" lesson.
+  </div>
+
+  <h2 id="problem">1 · The problem it exists to solve</h2>
+  <p>As service count grows, every service needs the same networking behaviors: encrypt traffic, retry transient failures, time out hung calls, balance load across replicas, emit consistent metrics, control who may call whom. There are only three places that logic can live:</p>
+  <ol>
+    <li><strong>In every codebase</strong> — copy-pasted, drifting, per-language. The failure mode meshes were invented for.</li>
+    <li><strong>In shared libraries</strong> — write once, ship as a package. <em>This is Microtec today</em>: <code>AddSharedWeb()</code>, typed clients, MassTransit config, OTel wiring. Works great in a single-language estate; costs a rebuild-and-redeploy of every consumer per change.</li>
+    <li><strong>In the platform</strong> — a proxy beside each service enforces it all from outside the process. This is the mesh.</li>
+  </ol>
+  <p>A mesh is option 3 industrialized: hundreds of proxies, centrally programmed, consistent by construction.</p>
+
+  <h2 id="anatomy">2 · Anatomy: data plane + control plane</h2>
+  <div class="diagram"><pre>
+                      ┌───────────────────────────┐
+                      │       <span class="hl">CONTROL PLANE</span>       │  policy, certs, service registry,
+                      │   (istiod / linkerd-cp)   │  routing rules — configures proxies
+                      └─────────────┬─────────────┘
+              config + certs pushed │ to every proxy
+        ┌──────────────────┬────────┴───────┬──────────────────┐
+        ▼                  ▼                ▼                  ▼
+  ┌───────────┐      ┌───────────┐    ┌───────────┐      ┌───────────┐
+  │ AppsPortal │      │ Inventory │    │ Notifs    │      │ Templates │
+  │ ┌───────┐ │      │ ┌───────┐ │    │ ┌───────┐ │      │ ┌───────┐ │
+  │ │ <span class="hl">proxy</span> │◄┼──────┼─►│ <span class="hl">proxy</span> │◄┼────┼─►│ <span class="hl">proxy</span> │◄┼──────┼─►│ <span class="hl">proxy</span> │ │
+  │ └───────┘ │ mTLS │ └───────┘ │    │ └───────┘ │      │ └───────┘ │
+  └───────────┘      └───────────┘    └───────────┘      └───────────┘
+        <span class="dim">DATA PLANE — all service-to-service traffic flows proxy → proxy</span></pre></div>
+  <ul>
+    <li><strong>Data plane</strong> — the sidecar proxies (Envoy for Istio; a purpose-built Rust micro-proxy for Linkerd). All inbound and outbound traffic of every service is transparently redirected through its local proxy (iptables magic — the app still thinks it's dialing the target directly).</li>
+    <li><strong>Control plane</strong> — watches the orchestrator (which services exist, where their endpoints are — it <em>is</em> a <a href="service-discovery.html">service-discovery</a> consumer), issues and rotates mTLS certificates, and pushes routing/retry/authorization config to every proxy via a streaming API (xDS).</li>
+  </ul>
+
+  <h2 id="features">3 · What you actually get</h2>
+  <table>
+    <tr><th>Pillar</th><th>Capabilities</th><th>Microtec equivalent today</th></tr>
+    <tr><td>Security</td><td>Automatic mTLS between all services (encryption + workload identity), cert rotation, "AppsPortal may call Inventory, nothing else" authorization policies</td><td>Keycloak JWTs authenticate <em>users</em>; service-to-service traffic inside the network is typically plaintext HTTP with no workload identity</td></tr>
+    <tr><td>Reliability</td><td>Retries with budgets, timeouts, circuit breaking, outlier ejection (auto-remove bad replicas)</td><td>Hand-configured per client in the <code>*.Client</code> packages / Polly policies</td></tr>
+    <tr><td>Traffic management</td><td>Canary (5% to v2), weighted routing, header-based routing, traffic mirroring to a shadow deployment</td><td>None — deploys are all-or-nothing per service</td></tr>
+    <tr><td>Observability</td><td>Uniform golden metrics (rate, errors, latency) for every service pair, mesh-generated trace spans, live topology maps</td><td>OpenTelemetry + Serilog/Seq — genuinely good, but only for code instrumented via the packages</td></tr>
+  </table>
+  <div class="callout note"><span class="label">The gRPC connection</span> Remember the <a href="grpc.html">gRPC lesson's</a> biggest pitfall: long-lived HTTP/2 connections pin all calls to one replica behind an L4 balancer. A mesh fixes exactly this — the sidecar proxy balances <em>per request</em>, not per connection, across discovered endpoints. Mesh + gRPC is a natural pairing; Linkerd's original demo was literally "watch gRPC load-balancing start working."</div>
+
+  <h2 id="players">4 · The landscape (2026 view)</h2>
+  <ul>
+    <li><strong>Istio</strong> — the feature-maximal choice; Envoy sidecars; huge config surface. Its <strong>ambient mode</strong> (sidecar-less: a per-node L4 proxy + optional per-namespace L7 proxy) is now the recommended default and removes most of the sidecar resource tax.</li>
+    <li><strong>Linkerd</strong> — the simplicity-first choice; tiny Rust micro-proxy; mTLS and reliability out of the box in minutes; deliberately fewer knobs. The usual recommendation for a first mesh.</li>
+    <li><strong>Cilium Service Mesh</strong> — eBPF-based, no sidecars at all for L4; part of the broader "the mesh sinks into the kernel/platform" trend.</li>
+    <li><strong>Managed/ambient options</strong> — cloud platforms increasingly bundle mesh features: Azure's Istio add-on for AKS, and <strong>Azure Container Apps</strong> ships Envoy ingress + optional Dapr per app, which covers a meaningful slice of mesh functionality without you operating anything.</li>
+  </ul>
+  <p>Direction of travel: away from "a sidecar in every pod" toward ambient/eBPF data planes — the <em>capabilities</em> stay, the per-replica proxy tax shrinks.</p>
+
+  <h2 id="vs">5 · Mesh vs the things it gets confused with</h2>
+  <table>
+    <tr><th>Thing</th><th>Traffic direction</th><th>Relationship to a mesh</th></tr>
+    <tr><td>YARP gateway (yours, <code>:14164</code>)</td><td>North-south — clients → platform</td><td>Complementary. The gateway is the front door; the mesh manages what happens between rooms. Keep YARP either way.</td></tr>
+    <tr><td>Shared packages (<code>Microtec.*</code>)</td><td>In-process</td><td>The library alternative to a mesh's reliability/observability pillars. Weaker at mTLS/workload identity and traffic shifting; much cheaper to operate.</td></tr>
+    <tr><td>Dapr</td><td>Per-app <a href="sidecar.html">ambassador sidecar</a></td><td>Overlapping but different philosophy: Dapr is an <em>application-facing API</em> (invoke, pub/sub, state) the app calls deliberately; a mesh is <em>transparent plumbing</em> the app can't see. They can coexist.</td></tr>
+    <tr><td>RabbitMQ / MassTransit</td><td>Async messaging</td><td>Untouched by a mesh (broker traffic just passes through). Meshes govern synchronous east-west calls.</td></tr>
+  </table>
+
+  <h2 id="fit">6 · Where this fits in Microtec — the honest decision</h2>
+  <p>Prerequisite reality check: a mesh presumes an orchestrator (Kubernetes, or a platform like Azure Container Apps that embeds the equivalent). The decision framework:</p>
+  <p><strong>Signals you don't need a mesh yet:</strong></p>
+  <ul>
+    <li>~6–10 services, one backend team, one language — policy drift (the problem meshes solve) is manageable through MicrotePackages.</li>
+    <li>Your observability is already strong via OTel + Serilog, uniformly injected by <code>AddSharedWeb()</code>.</li>
+    <li>No compliance requirement (yet) for encrypted east-west traffic.</li>
+  </ul>
+  <p><strong>Signals the balance tips:</strong></p>
+  <ul>
+    <li><strong>mTLS / zero-trust becomes a requirement</strong> — ZATCA/ETA-adjacent compliance audits asking "is internal traffic encrypted? how do services authenticate to each other?" This is the single most common mesh trigger, and it's near-impossible to retrofit well as a library.</li>
+    <li><strong>Canary or shadow deploys</strong> — you want "send 5% of Inventory traffic to the new build" instead of big-bang releases of a multi-tenant ERP.</li>
+    <li><strong>Service count / team count grows</strong> past where "bump the package in every repo" is an acceptable rollout mechanism for a networking policy change.</li>
+    <li><strong>gRPC at scale</strong> — you adopted gRPC east-west and need real L7 load balancing across replicas.</li>
+  </ul>
+  <p><strong>If/when you adopt:</strong> start with Linkerd (or ACA's built-ins) on <em>observe-only</em> — inject proxies, turn on mTLS and metrics, change zero routing. Live with it for a month. Only then move retry/timeout policy out of the client packages into the mesh, deleting the corresponding code — running both layers of retries is actively harmful (see pitfalls).</p>
+
+  <h2 id="pitfalls">7 · Pitfalls</h2>
+  <div class="callout warn"><span class="label">Retry amplification — the classic mesh injury</span> If the mesh retries 3× and <code>Microtec.Notifications.Client</code> also retries 3×, one failing downstream call becomes 9 requests, and a brownout becomes an outage. When policy moves to the mesh, <em>delete it from the libraries</em>. One owner per behavior.</div>
+  <div class="callout warn"><span class="label">You now operate a distributed system that operates your distributed system</span> Control-plane upgrades, proxy version skew, CRD migrations, cert expiry — this is real ops work someone must own. If no one owns "the platform," the mesh will be the thing that pages you at 3am.</div>
+  <div class="callout warn"><span class="label">Latency and resource tax</span> Two proxy hops per call (~0.5–3ms each) and per-replica proxy memory. Usually fine; measure your p99 before/after, and prefer ambient/micro-proxy options to full Envoy sidecars.</div>
+  <div class="callout warn"><span class="label">Don't buy a mesh for one feature</span> Need only mTLS? Consider ACA's built-in options or even network-level encryption first. Need only retries? You have Polly and the packages. The mesh earns its cost when you need <em>several</em> pillars at once, uniformly.</div>
+  <div class="callout warn"><span class="label">The mesh sees headers, not your domain</span> Routing/authz operate on L7 metadata (paths, methods, headers, SPIFFE identities) — never on tenant business rules. Tenant isolation stays in EF query filters and Keycloak claims; don't try to express it in mesh policy.</div>
+
+  <h2 id="reading">8 · Further reading</h2>
+  <ul>
+    <li><a href="https://linkerd.io/what-is-a-service-mesh/">Linkerd: What is a service mesh?</a> — the clearest short intro, by the people who coined the term</li>
+    <li><a href="https://istio.io/latest/docs/overview/">Istio docs — overview & ambient mode</a></li>
+    <li><a href="https://learn.microsoft.com/azure/aks/istio-about">Istio add-on for AKS (Microsoft)</a></li>
+    <li><a href="https://learn.microsoft.com/azure/container-apps/dapr-overview">Dapr in Azure Container Apps</a></li>
+    <li><a href="https://www.envoyproxy.io/docs/envoy/latest/intro/what_is_envoy">What is Envoy</a> — the data-plane proxy underneath most meshes</li>
+  </ul>
+</main>
+
+<nav class="toc" aria-label="Table of contents">
+  <span class="toc-title">On this page</span>
+  <ol>
+    <li><a href="#problem">The problem</a></li>
+    <li><a href="#anatomy">Data + control plane</a></li>
+    <li><a href="#features">What you get</a></li>
+    <li><a href="#players">The landscape</a></li>
+    <li><a href="#vs">Mesh vs gateway/Dapr/libs</a></li>
+    <li><a href="#fit">The Microtec decision</a></li>
+    <li><a href="#pitfalls">Pitfalls</a></li>
+    <li><a href="#reading">Further reading</a></li>
+  </ol>
+</nav>
+</div>
+
+<script>
+(function () {
+  var KEY = "learning-theme";
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+  else if (window.matchMedia("(prefers-color-scheme: light)").matches) root.dataset.theme = "light";
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a"));
+  if (links.length && "IntersectionObserver" in window) {
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    var current = null;
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          if (current) current.classList.remove("active");
+          current = map[en.target.id];
+          if (current) current.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) obs.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service Discovery · Learning Hub</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: oklch(0.155 0.008 110);
+    --surface: oklch(0.195 0.010 110);
+    --surface-2: oklch(0.24 0.012 110);
+    --line: oklch(0.32 0.015 110);
+    --ink: oklch(0.93 0.010 110);
+    --ink-muted: oklch(0.72 0.020 110);
+    --accent: oklch(0.80 0.145 115);
+    --accent-ink: oklch(0.20 0.02 115);
+    --warn: oklch(0.72 0.115 45);
+    --code-k: oklch(0.80 0.145 115);
+    --code-t: oklch(0.78 0.09 200);
+    --code-s: oklch(0.78 0.10 60);
+    --code-c: oklch(0.60 0.02 110);
+    --code-f: oklch(0.85 0.06 340);
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: oklch(1 0 0);
+    --surface: oklch(0.965 0.004 110);
+    --surface-2: oklch(0.93 0.006 110);
+    --line: oklch(0.86 0.01 110);
+    --ink: oklch(0.24 0.015 110);
+    --ink-muted: oklch(0.46 0.02 110);
+    --accent: oklch(0.46 0.095 112);
+    --accent-ink: oklch(0.99 0 0);
+    --warn: oklch(0.55 0.13 45);
+    --code-k: oklch(0.46 0.095 112);
+    --code-t: oklch(0.45 0.10 230);
+    --code-s: oklch(0.50 0.11 55);
+    --code-c: oklch(0.55 0.02 110);
+    --code-f: oklch(0.48 0.13 340);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.7;
+    transition: background 200ms ease-out, color 200ms ease-out;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 1.25rem;
+    background: color-mix(in oklch, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .crumb { font-size: 0.9375rem; color: var(--ink-muted); text-decoration: none; }
+  .crumb:hover { color: var(--accent); }
+  .crumb::before { content: "←"; margin-right: 0.5ch; }
+  .theme-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 8px; padding: 0.35rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.875rem;
+    transition: background 150ms ease-out, border-color 150ms ease-out;
+  }
+  .theme-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+  .theme-btn:focus-visible, .crumb:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .layout { display: grid; grid-template-columns: 1fr; max-width: 76rem; margin: 0 auto; padding: 0 1.25rem; }
+  @media (min-width: 1100px) { .layout { grid-template-columns: minmax(0,1fr) 15rem; gap: 3rem; } }
+  main { max-width: 72ch; margin: 0 auto; padding: 2.5rem 0 6rem; min-width: 0; }
+  nav.toc { display: none; }
+  @media (min-width: 1100px) {
+    nav.toc { display: block; position: sticky; top: 4.5rem; align-self: start; padding-top: 2.5rem; font-size: 0.875rem; }
+    nav.toc ol { list-style: none; margin: 0.5rem 0 0; padding: 0; border-left: 1px solid var(--line); }
+    nav.toc a { display: block; padding: 0.3rem 0 0.3rem 0.9rem; color: var(--ink-muted); text-decoration: none; transition: color 200ms ease-out; margin-left: -1px; border-left: 1px solid transparent; }
+    nav.toc a:hover { color: var(--ink); }
+    nav.toc a.active { color: var(--accent); border-left-color: var(--accent); }
+    nav.toc .toc-title { color: var(--ink-muted); font-size: 0.8125rem; }
+  }
+
+  h1 { font-size: 2.4rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 0.5rem; text-wrap: balance; }
+  h2 { font-size: 1.5625rem; letter-spacing: -0.01em; margin: 3rem 0 0.75rem; text-wrap: balance; }
+  h3 { font-size: 1.25rem; margin: 2rem 0 0.5rem; text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+  .meta { color: var(--ink-muted); font-size: 0.9375rem; margin-bottom: 2rem; }
+  .meta .cat { color: var(--accent); }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  strong { font-weight: 650; }
+
+  .tldr {
+    border: 1px solid color-mix(in oklch, var(--accent) 40%, var(--line));
+    background: color-mix(in oklch, var(--accent) 8%, var(--surface));
+    border-radius: 12px; padding: 1rem 1.25rem; margin: 0 0 1rem;
+  }
+  .tldr .label { font-weight: 650; color: var(--accent); }
+
+  .callout { border-radius: 12px; padding: 0.9rem 1.15rem; margin: 1.25rem 0; border: 1px solid; font-size: 0.9375rem; }
+  .callout .label { font-weight: 650; display: block; margin-bottom: 0.15rem; }
+  .callout.note { border-color: color-mix(in oklch, var(--accent) 35%, var(--line)); background: color-mix(in oklch, var(--accent) 6%, var(--surface)); }
+  .callout.note .label { color: var(--accent); }
+  .callout.warn { border-color: color-mix(in oklch, var(--warn) 45%, var(--line)); background: color-mix(in oklch, var(--warn) 8%, var(--surface)); }
+  .callout.warn .label { color: var(--warn); }
+
+  pre {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 1rem 1.15rem; overflow-x: auto; font-size: 0.875rem; line-height: 1.6;
+  }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  p code, li code, td code {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0.08em 0.35em; font-size: 0.875em;
+  }
+  .file { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 0.8125rem; color: var(--ink-muted); margin: 1.25rem 0 -0.75rem; }
+  .k { color: var(--code-k); } .t { color: var(--code-t); } .s { color: var(--code-s); }
+  .c { color: var(--code-c); font-style: italic; } .f { color: var(--code-f); }
+
+  table { border-collapse: collapse; width: 100%; margin: 1.25rem 0; font-size: 0.9375rem; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--line); padding: 0.55rem 0.8rem; text-align: left; vertical-align: top; }
+  th { background: var(--surface); font-weight: 650; }
+  td:first-child { white-space: nowrap; font-weight: 650; }
+
+  .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; overflow-x: auto; margin: 1.25rem 0; }
+  .diagram pre { background: none; border: none; padding: 0; margin: 0; font-size: 0.8125rem; line-height: 1.5; }
+  .diagram .hl { color: var(--accent); }
+  .diagram .dim { color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="crumb" href="../index.html">Learning map</a>
+  <button class="theme-btn" id="themeBtn" aria-label="Toggle color theme">◐ theme</button>
+</header>
+
+<div class="layout">
+<main>
+  <h1>Service Discovery</h1>
+  <p class="meta"><span class="cat">Communication</span> · added 2026-07-23 · related: <a href="service-mesh.html">Service Mesh</a> · <a href="sidecar.html">Sidecar Pattern</a> · <a href="grpc.html">gRPC</a></p>
+
+  <div class="tldr">
+    <span class="label">TLDR —</span> Service discovery answers one question at runtime: <strong>"I need to call the Notifications service — what address is a <em>healthy instance</em> of it at, right now?"</strong> The answer comes from a registry (a database of live instances, kept fresh by health checks) consulted either by the caller (client-side discovery) or by a proxy/load balancer in the path (server-side). Microtec today uses the simplest form — <strong>static configuration</strong>: <code>ApiUrls</code> in appsettings + YARP cluster destinations, one fixed URL per service per environment. That's fine while each service is one addressable endpoint; it stops being fine the day instances scale out, move, or die dynamically.
+  </div>
+
+  <h2 id="problem">1 · The problem</h2>
+  <p>In a static world, services live at known addresses and config files are enough. Containers broke that world:</p>
+  <ul>
+    <li>Instances get <strong>ephemeral IPs</strong> — every restart, deploy, or reschedule lands somewhere new.</li>
+    <li><strong>Autoscaling</strong> means the set of instances changes minute to minute; a URL in config points at one instance, not the set.</li>
+    <li><strong>Failures</strong> must remove an instance from rotation <em>now</em>, not at the next deploy.</li>
+  </ul>
+  <p>So the mapping "service name → healthy addresses" becomes <em>data that changes at runtime</em>, and something must own it. That something is the discovery mechanism. Every option below is just a different answer to <em>who keeps the list</em> and <em>who consults it</em>.</p>
+
+  <h2 id="registry">2 · The service registry</h2>
+  <p>The heart of every discovery system: a highly-available store of <code>service name → [instance address, port, health, metadata]</code>. Two things keep it honest:</p>
+  <ul>
+    <li><strong>Registration</strong> — <em>self-registration</em> (the instance announces itself on startup and heartbeats — how Eureka clients work) or <em>third-party registration</em> (the platform registers instances because it created them — how Kubernetes works; no app code involved).</li>
+    <li><strong>Health checking</strong> — active probes or heartbeat expiry evict dead instances. Your services already expose health endpoints via <code>AddSharedWeb()</code> — in a discovery world, those endpoints stop being dashboards and start deciding whether you receive traffic. That's exactly K8s <em>readiness</em> (receive traffic or not) vs <em>liveness</em> (restart or not).</li>
+  </ul>
+  <p>Named registries you'll hear about: <strong>Consul</strong> (HashiCorp, DNS + HTTP API, works anywhere), <strong>etcd</strong> (the KV store inside Kubernetes), <strong>Eureka</strong> (Netflix, self-registration model), <strong>ZooKeeper</strong> (the elder). Inside an orchestrator you rarely deploy one yourself — the platform <em>is</em> the registry.</p>
+
+  <h2 id="patterns">3 · The two consumption patterns</h2>
+  <h3>Client-side discovery</h3>
+  <div class="diagram"><pre>
+  AppsPortal ──(1) "where is notifications?"──► <span class="hl">Registry</span>
+      │  ◄──(2) [10.0.1.4:8080, 10.0.2.7:8080]───┘
+      └──(3) picks one (round-robin) ──────────► Notifications instance</pre></div>
+  <p>The caller queries the registry and load-balances itself. Fewer hops and full control of the balancing policy, but the discovery+LB logic lives in <em>every client</em> — acceptable when a library provides it (Steeltoe + Eureka/Consul in .NET), painful otherwise.</p>
+  <h3>Server-side discovery</h3>
+  <div class="diagram"><pre>
+  AppsPortal ──(1) calls stable name ──► <span class="hl">VIP / LB / proxy</span> ──(2)──► healthy instance
+                 http://notifications          <span class="dim">consults registry, balances</span></pre></div>
+  <p>The caller dials one stable name; a load balancer or proxy resolves and balances. Clients stay dumb — this is what <strong>Kubernetes Services</strong> do (a stable ClusterIP + DNS name like <code>notifications.default.svc.cluster.local</code>, with kube-proxy spreading connections), what <strong>Azure Container Apps</strong> does with its built-in Envoy ingress and per-app FQDNs, and what your <strong>YARP gateway</strong> does today for north-south traffic (routes → clusters → destinations). A <a href="service-mesh.html">service mesh</a> is server-side discovery perfected: the local <a href="sidecar.html">sidecar</a> proxy holds a live endpoint list pushed by the control plane and balances per request.</p>
+  <table>
+    <tr><th></th><th>Client-side</th><th>Server-side</th></tr>
+    <tr><td>Who resolves</td><td>The calling app (via library)</td><td>A proxy/LB/platform</td></tr>
+    <tr><td>Extra hop</td><td>No</td><td>Usually one</td></tr>
+    <tr><td>Polyglot cost</td><td>Library per language</td><td>None — clients just dial a name</td></tr>
+    <tr><td>LB policy control</td><td>Full (incl. per-request gRPC)</td><td>Whatever the proxy offers</td></tr>
+    <tr><td>Examples</td><td>Eureka+Ribbon, gRPC client LB, Steeltoe</td><td>K8s Services, ACA, YARP, meshes</td></tr>
+  </table>
+
+  <h2 id="dotnet">4 · Discovery in .NET specifically</h2>
+  <p>The modern first-class option is <strong><code>Microsoft.Extensions.ServiceDiscovery</code></strong> (born from Aspire, usable standalone). Apps stop writing URLs and start writing <em>logical names</em>; resolution is pluggable — configuration today, DNS/platform tomorrow, <em>with zero code change</em>:</p>
+  <span class="file">Program.cs + appsettings.json</span>
+  <pre><code>builder.Services.<span class="f">AddServiceDiscovery</span>();
+
+builder.Services.<span class="f">AddHttpClient</span>&lt;<span class="t">INotificationsClient</span>, <span class="t">NotificationsClient</span>&gt;(c =&gt;
+        c.BaseAddress = <span class="k">new</span> <span class="t">Uri</span>(<span class="s">"https+http://notifications"</span>))   <span class="c">// logical name, not a URL</span>
+    .<span class="f">AddServiceDiscovery</span>();</code></pre>
+  <pre><code>{
+  <span class="s">"Services"</span>: {
+    <span class="s">"notifications"</span>: {
+      <span class="s">"https"</span>: [ <span class="s">"https://notifications.internal.microtec.example"</span> ],
+      <span class="s">"http"</span>:  [ <span class="s">"http://localhost:2031"</span> ]      <span class="c">// dev fallback — same code, both envs</span>
+    }
+  }
+}</code></pre>
+  <p>This is the natural evolution of your <code>ApiUrls</code> section: same "config holds the answer" model you have now, but standardized, per-scheme, multi-endpoint, and swappable for a DNS resolver when you land on K8s/ACA. Other .NET routes: <strong>Steeltoe</strong> (Consul/Eureka client-side), <strong>Dapr</strong> (the sidecar resolves names for you — <code>invoke/notifications/method/…</code>), and <strong>gRPC's own client-side LB</strong> (a DNS resolver + <code>load_balancing_config: round_robin</code> on the channel — which is how you fix gRPC's connection-pinning without a mesh).</p>
+
+  <h2 id="fit">5 · Where this fits in Microtec</h2>
+  <p>Name what you have, then upgrade deliberately:</p>
+  <ol>
+    <li><strong>Today = static discovery.</strong> <code>ApiUrls:NotificationsUrl</code> per environment, YARP cluster destinations in <code>appsettings.{env}.json</code>, Docker DNS names in compose. Honest assessment: <em>this is fine</em> for single-instance-per-service Docker deployments. The failure mode isn't correctness, it's friction — every topology change is a config edit + redeploy, and there's no automatic failover between instances.</li>
+    <li><strong>Cheap upgrade, do soon:</strong> adopt <code>Microsoft.Extensions.ServiceDiscovery</code> inside the <code>Microtec.PublicApi</code>/<code>*.Client</code> registration helpers in MicrotePackages. One package change; every consumer's config gets saner (<code>Services:notifications</code> instead of scattered URL keys); and you've decoupled app code from <em>how</em> resolution happens before you ever change platforms.</li>
+    <li><strong>Platform-native, when containers scale out:</strong> on Kubernetes or Azure Container Apps, the platform becomes the registry (third-party registration, DNS names, readiness gates). Your services need almost nothing — they already expose health endpoints; you'd wire those into readiness probes and delete per-instance URLs from config entirely.</li>
+    <li><strong>Registry products (Consul et al.):</strong> only if you stay on raw VMs/Docker <em>and</em> go multi-instance. Skip Eureka-style self-registration — it's the legacy path when platforms do registration for free.</li>
+  </ol>
+  <div class="callout note"><span class="label">Discovery ≠ load balancing — but they're sold together</span> Discovery produces the candidate list; load balancing picks from it. Keep the concepts separate when evaluating tools: K8s DNS gives you discovery, but its default connection-level balancing is exactly what long-lived <a href="grpc.html">gRPC/HTTP2</a> connections defeat — you still need per-request LB from a mesh, a proxy, or gRPC client-side LB.</div>
+
+  <h2 id="pitfalls">6 · Pitfalls</h2>
+  <div class="callout warn"><span class="label">DNS caching in .NET keeps you talking to the dead</span> <code>SocketsHttpHandler</code> pools connections indefinitely by default — after a failover or scale event you can keep using a connection to an old instance. Set <code>PooledConnectionLifetime</code> (e.g. 2–5 min) on long-lived clients so DNS gets re-consulted. This bites <em>today's</em> static setup too, not just future dynamic ones.</div>
+  <div class="callout warn"><span class="label">Stale registry entries</span> Crashed instances that didn't deregister keep receiving traffic until heartbeat expiry. Tune TTLs: too long → errors; too short → healthy instances flapping out under GC pauses or load spikes.</div>
+  <div class="callout warn"><span class="label">Readiness ≠ liveness — wiring them wrong causes outages</span> A slow dependency (Redis blip) should flip <em>readiness</em> (stop traffic), never <em>liveness</em> (restart the process) — or one dependency blip restart-storms your whole fleet. Audit what your <code>AddSharedWeb()</code> health checks actually include before pointing an orchestrator at them.</div>
+  <div class="callout warn"><span class="label">The registry is a tier-0 dependency</span> If discovery is down, <em>everything</em> is down. Platform-native discovery (K8s/ACA) makes this the platform's HA problem — one more reason to prefer it over running your own Consul.</div>
+  <div class="callout warn"><span class="label">Don't leak discovery into business code</span> Handlers and services should never see addresses or instance lists. Resolution belongs in the client-package registration layer (where <code>AddGrpcClient</code>/<code>AddHttpClient</code> live) — exactly where MicrotePackages already centralizes such concerns.</div>
+
+  <h2 id="reading">7 · Further reading</h2>
+  <ul>
+    <li><a href="https://learn.microsoft.com/dotnet/core/extensions/service-discovery">Microsoft.Extensions.ServiceDiscovery docs</a></li>
+    <li><a href="https://microservices.io/patterns/client-side-discovery.html">microservices.io — client-side</a> & <a href="https://microservices.io/patterns/server-side-discovery.html">server-side discovery patterns</a> (Chris Richardson's canonical write-ups)</li>
+    <li><a href="https://kubernetes.io/docs/concepts/services-networking/service/">Kubernetes Services</a> — how platform-native discovery works</li>
+    <li><a href="https://developer.hashicorp.com/consul/docs/concepts/service-discovery">Consul service discovery concepts</a></li>
+    <li><a href="https://grpc.io/blog/grpc-load-balancing/">gRPC load balancing</a> — where discovery meets the HTTP/2 pinning problem</li>
+  </ul>
+</main>
+
+<nav class="toc" aria-label="Table of contents">
+  <span class="toc-title">On this page</span>
+  <ol>
+    <li><a href="#problem">The problem</a></li>
+    <li><a href="#registry">The registry</a></li>
+    <li><a href="#patterns">Client-side vs server-side</a></li>
+    <li><a href="#dotnet">Discovery in .NET</a></li>
+    <li><a href="#fit">Where this fits in Microtec</a></li>
+    <li><a href="#pitfalls">Pitfalls</a></li>
+    <li><a href="#reading">Further reading</a></li>
+  </ol>
+</nav>
+</div>
+
+<script>
+(function () {
+  var KEY = "learning-theme";
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+  else if (window.matchMedia("(prefers-color-scheme: light)").matches) root.dataset.theme = "light";
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a"));
+  if (links.length && "IntersectionObserver" in window) {
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    var current = null;
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          if (current) current.classList.remove("active");
+          current = map[en.target.id];
+          if (current) current.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) obs.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>

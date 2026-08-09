@@ -1,0 +1,18 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local
+*.log
+node_modules/
+
+# Tool state (not part of the site)
+.claude-terminal/
+.impeccable/

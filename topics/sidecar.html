@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Sidecar Pattern · Learning Hub</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: oklch(0.155 0.008 110);
+    --surface: oklch(0.195 0.010 110);
+    --surface-2: oklch(0.24 0.012 110);
+    --line: oklch(0.32 0.015 110);
+    --ink: oklch(0.93 0.010 110);
+    --ink-muted: oklch(0.72 0.020 110);
+    --accent: oklch(0.80 0.145 115);
+    --accent-ink: oklch(0.20 0.02 115);
+    --warn: oklch(0.72 0.115 45);
+    --code-k: oklch(0.80 0.145 115);
+    --code-t: oklch(0.78 0.09 200);
+    --code-s: oklch(0.78 0.10 60);
+    --code-c: oklch(0.60 0.02 110);
+    --code-f: oklch(0.85 0.06 340);
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: oklch(1 0 0);
+    --surface: oklch(0.965 0.004 110);
+    --surface-2: oklch(0.93 0.006 110);
+    --line: oklch(0.86 0.01 110);
+    --ink: oklch(0.24 0.015 110);
+    --ink-muted: oklch(0.46 0.02 110);
+    --accent: oklch(0.46 0.095 112);
+    --accent-ink: oklch(0.99 0 0);
+    --warn: oklch(0.55 0.13 45);
+    --code-k: oklch(0.46 0.095 112);
+    --code-t: oklch(0.45 0.10 230);
+    --code-s: oklch(0.50 0.11 55);
+    --code-c: oklch(0.55 0.02 110);
+    --code-f: oklch(0.48 0.13 340);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.7;
+    transition: background 200ms ease-out, color 200ms ease-out;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.75rem 1.25rem;
+    background: color-mix(in oklch, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .crumb { font-size: 0.9375rem; color: var(--ink-muted); text-decoration: none; }
+  .crumb:hover { color: var(--accent); }
+  .crumb::before { content: "←"; margin-right: 0.5ch; }
+  .theme-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 8px; padding: 0.35rem 0.7rem; cursor: pointer; font: inherit; font-size: 0.875rem;
+    transition: background 150ms ease-out, border-color 150ms ease-out;
+  }
+  .theme-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+  .theme-btn:focus-visible, .crumb:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  .layout { display: grid; grid-template-columns: 1fr; max-width: 76rem; margin: 0 auto; padding: 0 1.25rem; }
+  @media (min-width: 1100px) { .layout { grid-template-columns: minmax(0,1fr) 15rem; gap: 3rem; } }
+  main { max-width: 72ch; margin: 0 auto; padding: 2.5rem 0 6rem; min-width: 0; }
+  nav.toc { display: none; }
+  @media (min-width: 1100px) {
+    nav.toc { display: block; position: sticky; top: 4.5rem; align-self: start; padding-top: 2.5rem; font-size: 0.875rem; }
+    nav.toc ol { list-style: none; margin: 0.5rem 0 0; padding: 0; border-left: 1px solid var(--line); }
+    nav.toc a { display: block; padding: 0.3rem 0 0.3rem 0.9rem; color: var(--ink-muted); text-decoration: none; transition: color 200ms ease-out; margin-left: -1px; border-left: 1px solid transparent; }
+    nav.toc a:hover { color: var(--ink); }
+    nav.toc a.active { color: var(--accent); border-left-color: var(--accent); }
+    nav.toc .toc-title { color: var(--ink-muted); font-size: 0.8125rem; }
+  }
+
+  h1 { font-size: 2.4rem; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 0.5rem; text-wrap: balance; }
+  h2 { font-size: 1.5625rem; letter-spacing: -0.01em; margin: 3rem 0 0.75rem; text-wrap: balance; }
+  h3 { font-size: 1.25rem; margin: 2rem 0 0.5rem; text-wrap: balance; }
+  p, li { text-wrap: pretty; }
+  .meta { color: var(--ink-muted); font-size: 0.9375rem; margin-bottom: 2rem; }
+  .meta .cat { color: var(--accent); }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  strong { font-weight: 650; }
+
+  .tldr {
+    border: 1px solid color-mix(in oklch, var(--accent) 40%, var(--line));
+    background: color-mix(in oklch, var(--accent) 8%, var(--surface));
+    border-radius: 12px; padding: 1rem 1.25rem; margin: 0 0 1rem;
+  }
+  .tldr .label { font-weight: 650; color: var(--accent); }
+
+  .callout { border-radius: 12px; padding: 0.9rem 1.15rem; margin: 1.25rem 0; border: 1px solid; font-size: 0.9375rem; }
+  .callout .label { font-weight: 650; display: block; margin-bottom: 0.15rem; }
+  .callout.note { border-color: color-mix(in oklch, var(--accent) 35%, var(--line)); background: color-mix(in oklch, var(--accent) 6%, var(--surface)); }
+  .callout.note .label { color: var(--accent); }
+  .callout.warn { border-color: color-mix(in oklch, var(--warn) 45%, var(--line)); background: color-mix(in oklch, var(--warn) 8%, var(--surface)); }
+  .callout.warn .label { color: var(--warn); }
+
+  pre {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 1rem 1.15rem; overflow-x: auto; font-size: 0.875rem; line-height: 1.6;
+  }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  p code, li code, td code {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 6px; padding: 0.08em 0.35em; font-size: 0.875em;
+  }
+  .file { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 0.8125rem; color: var(--ink-muted); margin: 1.25rem 0 -0.75rem; }
+  .k { color: var(--code-k); } .t { color: var(--code-t); } .s { color: var(--code-s); }
+  .c { color: var(--code-c); font-style: italic; } .f { color: var(--code-f); }
+
+  table { border-collapse: collapse; width: 100%; margin: 1.25rem 0; font-size: 0.9375rem; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--line); padding: 0.55rem 0.8rem; text-align: left; vertical-align: top; }
+  th { background: var(--surface); font-weight: 650; }
+  td:first-child { white-space: nowrap; font-weight: 650; }
+
+  .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; overflow-x: auto; margin: 1.25rem 0; }
+  .diagram pre { background: none; border: none; padding: 0; margin: 0; font-size: 0.8125rem; line-height: 1.5; }
+  .diagram .hl { color: var(--accent); }
+  .diagram .dim { color: var(--ink-muted); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="crumb" href="../index.html">Learning map</a>
+  <button class="theme-btn" id="themeBtn" aria-label="Toggle color theme">◐ theme</button>
+</header>
+
+<div class="layout">
+<main>
+  <h1>The Sidecar pattern</h1>
+  <p class="meta"><span class="cat">Architecture</span> · added 2026-07-23 · related: <a href="service-mesh.html">Service Mesh</a> · <a href="service-discovery.html">Service Discovery</a> · <a href="grpc.html">gRPC</a></p>
+
+  <div class="tldr">
+    <span class="label">TLDR —</span> A sidecar is a <strong>helper process deployed next to your application</strong> — same host, same pod, same lifecycle — that takes over cross-cutting concerns (proxying, TLS, telemetry export, log shipping) so the app doesn't have to implement them. The app talks to the sidecar over <code>localhost</code>; the sidecar talks to the world. It's the building block of <a href="service-mesh.html">service meshes</a> and of Dapr. The trade Microtec would be making: today those concerns live in the <code>Microtec.*</code> NuGet packages (a "library" approach) — a sidecar moves them out of the process into the platform, at the cost of one more container per service replica.
+  </div>
+
+  <h2 id="what">1 · What the pattern is</h2>
+  <p>The name comes from a motorcycle sidecar: bolted to the vehicle, shares the journey, but it's a separate compartment. In infrastructure terms, a sidecar is a <strong>second container (or process) co-deployed with your service</strong> such that they:</p>
+  <ul>
+    <li><strong>share a network namespace</strong> — they reach each other on <code>localhost</code>, with near-zero latency and no firewall in between;</li>
+    <li><strong>share a lifecycle</strong> — deployed, scaled, and destroyed together; you never have a service replica without its sidecar;</li>
+    <li><strong>stay independent artifacts</strong> — separate image, separate release cadence, can be written in any language.</li>
+  </ul>
+  <div class="diagram"><pre>
+        ┌─────────────────── Pod / host ────────────────────┐
+        │                                                    │
+        │   ┌──────────────────┐      ┌──────────────────┐   │
+        │   │  Notifications    │ localhost │  <span class="hl">Sidecar</span>       │   │
+ in ────┼──►│  API (.NET 8)     │◄────────►│  (Envoy /     │◄──┼──── out
+        │   │  business logic   │      │   OTel / Dapr)   │   │
+        │   └──────────────────┘      └──────────────────┘   │
+        │        your code                <span class="dim">platform's code</span>     │
+        └────────────────────────────────────────────────────┘</pre></div>
+  <p>The essential idea: <strong>the app keeps the business logic; the sidecar owns infrastructure behavior.</strong> Because the sidecar sits on the network path (or beside it), it can add TLS, retries, auth, metrics, and routing <em>without a single line changing in the app</em> — and the same sidecar works identically for a .NET service, a Node service, or a legacy binary.</p>
+
+  <h2 id="variants">2 · The four classic variants</h2>
+  <table>
+    <tr><th>Variant</th><th>What it does</th><th>Concrete example</th></tr>
+    <tr><td>Proxy</td><td>Intercepts inbound/outbound traffic; adds mTLS, retries, load balancing, routing</td><td>Envoy or Linkerd micro-proxy — the data plane of a service mesh</td></tr>
+    <tr><td>Ambassador</td><td>Outbound-only helper: the app calls <code>localhost</code>, the ambassador handles finding and talking to the remote (discovery, retries, circuit breaking)</td><td>Dapr sidecar: <code>POST localhost:3500/v1.0/invoke/notifications/…</code></td></tr>
+    <tr><td>Adapter</td><td>Normalizes what the app exposes into what the platform expects</td><td>An exporter translating app metrics/logs into Prometheus/OTLP format</td></tr>
+    <tr><td>Agent</td><td>Does background work beside the app, not on its request path</td><td>OpenTelemetry Collector or Fluent Bit shipping logs/traces to Seq/Jaeger</td></tr>
+  </table>
+
+  <h2 id="why">3 · Why teams use it (and the honest counter-case)</h2>
+  <p><strong>The case for:</strong></p>
+  <ul>
+    <li><strong>Polyglot-proof.</strong> Cross-cutting behavior is implemented once, in one place, regardless of the service's language or framework.</li>
+    <li><strong>Independent upgrades.</strong> Rolling out a TLS policy change or a telemetry fix means redeploying sidecars — not rebuilding and re-releasing every application.</li>
+    <li><strong>Separation of duty.</strong> A platform/ops team owns the sidecar; product teams own the app. Neither blocks the other.</li>
+    <li><strong>Works on things you can't change</strong> — third-party images, legacy services.</li>
+  </ul>
+  <p><strong>The counter-case — and it's a strong one for Microtec:</strong> your backend is <em>homogeneous .NET</em>, and you already have the exact delivery mechanism sidecars exist to provide: the <code>Microtec.*</code> packages. <code>AddSharedWeb()</code> injects correlation IDs, JWT auth, OpenTelemetry, Serilog, exception handling, and security headers into every service from one codebase — that <em>is</em> "implement cross-cutting concerns once, ship them everywhere," done as a library instead of a process. The sidecar's killer arguments (polyglot, can't-touch-the-app) mostly don't apply to you today.</p>
+  <table>
+    <tr><th></th><th>Library (today: <code>Microtec.*</code> packages)</th><th>Sidecar</th></tr>
+    <tr><td>Upgrade rollout</td><td>Publish package → bump <code>Directory.Packages.props</code> per repo → rebuild + redeploy each service</td><td>Redeploy sidecar image; apps untouched</td></tr>
+    <tr><td>Language coverage</td><td>.NET only (fine — everything is .NET)</td><td>Anything</td></tr>
+    <tr><td>Runtime cost</td><td>Zero extra processes</td><td>+1 container, RAM/CPU per replica, +1 hop</td></tr>
+    <tr><td>Failure blast radius</td><td>Bug ships inside every app process</td><td>Sidecar crash can take the service off the network</td></tr>
+    <tr><td>Who owns it</td><td>The team writing MicrotePackages</td><td>A platform/ops function</td></tr>
+  </table>
+  <div class="callout note"><span class="label">The real pain point sidecars would solve for you</span> Look at what package upgrades cost today: every cross-cutting fix means publish → version-bump in two consumer repos → rebuild → redeploy <em>everything</em> (the July 2026 package-restructure exercise is the case study). A sidecar decouples that: infrastructure behavior updates without touching app builds. That's the trade to weigh — package-bump friction vs. running ~2× the containers.</div>
+
+  <h2 id="k8s">4 · How sidecars are deployed</h2>
+  <p>The natural home is a <strong>Kubernetes pod</strong> — the pod is precisely "a group of containers sharing network and lifecycle":</p>
+  <span class="file">notifications-deployment.yaml (illustrative)</span>
+  <pre><code><span class="k">spec</span>:
+  <span class="k">containers</span>:
+    - <span class="k">name</span>: notifications-api
+      <span class="k">image</span>: microtec/notifications:<span class="s">1.0.7377</span>
+      <span class="k">ports</span>: [{ containerPort: 8080 }]
+    - <span class="k">name</span>: otel-collector          <span class="c"># agent sidecar</span>
+      <span class="k">image</span>: otel/opentelemetry-collector:<span class="s">latest</span>
+      <span class="k">restartPolicy</span>: Always          <span class="c"># K8s 1.29+: native sidecar —</span>
+                                     <span class="c"># starts before the app, stops after it</span></code></pre>
+  <p>Before native sidecar support (K8s 1.29), ordering was a notorious pain: the app could start before its proxy was ready (failed startup calls) or the proxy could die first during shutdown (failed draining calls). <code>restartPolicy: Always</code> on an init container fixes both.</p>
+  <p>Outside Kubernetes: Docker Compose can approximate it with two services sharing <code>network_mode</code>, and <strong>Azure Container Apps runs sidecar containers natively</strong> (and can inject a managed Dapr sidecar per app with one flag) — relevant since your pipelines already deploy containers to Azure.</p>
+
+  <h2 id="fit">5 · Where this fits in Microtec</h2>
+  <p>Ranked by realistic value, not by hype:</p>
+  <ol>
+    <li><strong>OpenTelemetry Collector as an agent sidecar (or shared node agent).</strong> Today each service exports telemetry directly (Serilog → Seq, OTel → collector endpoint). Putting a collector beside the app means apps export to <code>localhost</code> fire-and-forget, and all routing/batching/redaction/backend config lives in the collector. Cheapest win, zero app risk.</li>
+    <li><strong>Dapr sidecar (ambassador) — evaluate, don't assume.</strong> Dapr would give service invocation with built-in <a href="service-discovery.html">discovery</a> + retries + mTLS, and a pub/sub abstraction over RabbitMQ. But it overlaps heavily with what MassTransit and your client packages already do well; adopting it is a strategy change, not an add-on.</li>
+    <li><strong>Envoy proxy sidecars → that's a <a href="service-mesh.html">service mesh</a>.</strong> Don't hand-roll per-service Envoy configs; if you want proxy sidecars everywhere, you want a mesh managing them (see the mesh lesson for the decision framework).</li>
+  </ol>
+
+  <h2 id="pitfalls">6 · Pitfalls</h2>
+  <div class="callout warn"><span class="label">Resource multiplication</span> A sidecar costs RAM/CPU <em>per replica</em>. 10 services × 3 replicas × 100&nbsp;MB proxy = 3&nbsp;GB doing zero business work. Envoy-class sidecars are heavier; Linkerd's micro-proxy (~10–20&nbsp;MB) exists precisely because of this.</div>
+  <div class="callout warn"><span class="label">Lifecycle ordering</span> App up before proxy → startup connection failures; proxy down before app during shutdown → failed in-flight calls. Use native sidecar containers (K8s 1.29+) or ACA's managed lifecycle; don't hand-script waits.</div>
+  <div class="callout warn"><span class="label">The sidecar is now on your debugging path</span> Every "why is this call failing?" investigation gains a suspect. Invest in the sidecar's own observability (Envoy admin endpoints, collector self-metrics) before rolling it out widely.</div>
+  <div class="callout warn"><span class="label">No business logic in sidecars — ever</span> The moment tenant rules or domain validation leak into a sidecar config, you have business behavior that ships outside your CI, your tests, and your PR review. Sidecars carry <em>infrastructure</em> concerns only.</div>
+  <div class="callout warn"><span class="label">Don't adopt the pattern to feel modern</span> For a homogeneous .NET estate with a working shared-package system, "keep it in the packages" is a legitimate, often better answer. Adopt a sidecar when you hit a concrete wall: package-bump rollout pain, mTLS compliance, or a non-.NET service joining the fleet.</div>
+
+  <h2 id="reading">7 · Further reading</h2>
+  <ul>
+    <li><a href="https://learn.microsoft.com/azure/architecture/patterns/sidecar">Sidecar pattern — Azure Architecture Center</a></li>
+    <li><a href="https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/">Kubernetes native sidecar containers</a></li>
+    <li><a href="https://learn.microsoft.com/azure/container-apps/sidecar">Sidecars in Azure Container Apps</a></li>
+    <li><a href="https://docs.dapr.io/concepts/dapr-services/sidecar/">The Dapr sidecar</a></li>
+    <li>Book: <em>Designing Distributed Systems</em> (Brendan Burns) — chapters 2–4 are the canonical sidecar/ambassador/adapter treatment</li>
+  </ul>
+</main>
+
+<nav class="toc" aria-label="Table of contents">
+  <span class="toc-title">On this page</span>
+  <ol>
+    <li><a href="#what">What the pattern is</a></li>
+    <li><a href="#variants">Four variants</a></li>
+    <li><a href="#why">Why — and why not</a></li>
+    <li><a href="#k8s">How it's deployed</a></li>
+    <li><a href="#fit">Where it fits in Microtec</a></li>
+    <li><a href="#pitfalls">Pitfalls</a></li>
+    <li><a href="#reading">Further reading</a></li>
+  </ol>
+</nav>
+</div>
+
+<script>
+(function () {
+  var KEY = "learning-theme";
+  var root = document.documentElement;
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+  else if (window.matchMedia("(prefers-color-scheme: light)").matches) root.dataset.theme = "light";
+  document.getElementById("themeBtn").addEventListener("click", function () {
+    var next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a"));
+  if (links.length && "IntersectionObserver" in window) {
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    var current = null;
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          if (current) current.classList.remove("active");
+          current = map[en.target.id];
+          if (current) current.classList.add("active");
+        }
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    Object.keys(map).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) obs.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>

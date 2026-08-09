@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Learning Hub — knowledge map</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: oklch(0.155 0.008 110);
+    --surface: oklch(0.195 0.010 110);
+    --surface-2: oklch(0.24 0.012 110);
+    --line: oklch(0.32 0.015 110);
+    --ink: oklch(0.93 0.010 110);
+    --ink-muted: oklch(0.72 0.020 110);
+    --accent: oklch(0.80 0.145 115);
+    --accent-ink: oklch(0.20 0.02 115);
+    --glow: oklch(0.80 0.145 115 / 0.25);
+    color-scheme: dark;
+  }
+  [data-theme="light"] {
+    --bg: oklch(1 0 0);
+    --surface: oklch(0.965 0.004 110);
+    --surface-2: oklch(0.93 0.006 110);
+    --line: oklch(0.86 0.01 110);
+    --ink: oklch(0.24 0.015 110);
+    --ink-muted: oklch(0.46 0.02 110);
+    --accent: oklch(0.46 0.095 112);
+    --accent-ink: oklch(0.99 0 0);
+    --glow: oklch(0.46 0.095 112 / 0.18);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    transition: background 200ms ease-out, color 200ms ease-out;
+  }
+  /* faint dot grid gives the void some depth */
+  #viewport {
+    position: fixed; inset: 0; cursor: grab; touch-action: none;
+    background-image: radial-gradient(color-mix(in oklch, var(--line) 55%, transparent) 1px, transparent 1px);
+    background-size: 34px 34px;
+  }
+  #viewport.dragging { cursor: grabbing; }
+  #world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+  #edges { position: absolute; left: -2000px; top: -2000px; width: 4000px; height: 4000px; overflow: visible; pointer-events: none; }
+  #edges path { fill: none; stroke: var(--line); stroke-width: 1.5; }
+  #edges path.rel { stroke-dasharray: 4 5; opacity: 0.6; }
+
+  .node {
+    position: absolute; transform: translate(-50%, -50%);
+    white-space: nowrap; user-select: none;
+    z-index: 1;
+  }
+  .node-inner { display: block; transition: background 150ms ease-out, border-color 150ms ease-out, box-shadow 200ms ease-out, color 150ms ease-out; }
+
+  .hub .node-inner {
+    display: grid; place-items: center; text-align: center;
+    width: 118px; height: 118px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink);
+    font-weight: 700; font-size: 0.9375rem; line-height: 1.25;
+    box-shadow: 0 0 0 8px color-mix(in oklch, var(--accent) 14%, transparent), 0 0 44px var(--glow);
+  }
+  .cat .node-inner {
+    padding: 0.5rem 1.05rem; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--line);
+    font-weight: 650; font-size: 0.9375rem;
+  }
+  .cat.ghost .node-inner {
+    background: transparent; border-style: dashed; color: var(--ink-muted); font-weight: 500;
+  }
+  .topic { z-index: 2; }
+  .topic .node-inner {
+    padding: 0.55rem 1rem; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--line);
+    color: var(--ink); text-decoration: none;
+    font-size: 0.9375rem; font-weight: 550;
+  }
+  .topic .node-inner:hover, .topic .node-inner:focus-visible {
+    background: var(--surface-2); border-color: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in oklch, var(--accent) 12%, transparent), 0 0 28px var(--glow);
+  }
+  .topic .node-inner:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topic .date { display: block; font-size: 0.75rem; color: var(--ink-muted); font-weight: 450; margin-top: 1px; }
+  .node.dim { opacity: 0.14; pointer-events: none; }
+  .node, #edges path { transition: opacity 250ms ease-out; }
+
+  /* entrance */
+  @media (prefers-reduced-motion: no-preference) {
+    .node { animation: pop 500ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    @keyframes pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); } }
+    #edges path.grow { transition: stroke-dashoffset 800ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease-out; }
+  }
+
+  .chrome { position: fixed; z-index: 10; display: flex; gap: 0.6rem; align-items: center; }
+  #brand { top: 1.1rem; left: 1.25rem; flex-direction: column; align-items: flex-start; gap: 0.1rem; pointer-events: none; }
+  #brand h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+  #brand p { margin: 0; font-size: 0.8125rem; color: var(--ink-muted); }
+  #controls { top: 1.1rem; right: 1.25rem; }
+  #hint { bottom: 1.1rem; left: 1.25rem; font-size: 0.8125rem; color: var(--ink-muted); pointer-events: none; }
+  #detail {
+    bottom: 1.1rem; left: 50%; transform: translateX(-50%);
+    max-width: min(560px, calc(100vw - 2.5rem));
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    padding: 0.6rem 1rem; font-size: 0.875rem; color: var(--ink-muted);
+    opacity: 0; transition: opacity 200ms ease-out; pointer-events: none;
+    white-space: normal; text-align: center;
+  }
+  #detail.show { opacity: 1; }
+  #detail b { color: var(--ink); }
+
+  #search {
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+    border-radius: 8px; padding: 0.4rem 0.75rem; font: inherit; font-size: 0.875rem; width: 168px;
+    transition: border-color 150ms ease-out, width 200ms cubic-bezier(0.22,1,0.36,1);
+  }
+  #search:focus { border-color: var(--accent); outline: none; width: 210px; }
+  #search::placeholder { color: var(--ink-muted); }
+  .theme-btn {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    border-radius: 8px; padding: 0.4rem 0.75rem; cursor: pointer; font: inherit; font-size: 0.875rem;
+    transition: background 150ms ease-out, border-color 150ms ease-out;
+  }
+  .theme-btn:hover { background: var(--surface-2); border-color: var(--accent); }
+  .theme-btn:focus-visible, #search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (max-width: 640px) {
+    #brand p, #hint { display: none; }
+    #search { width: 120px; }
+  }
+</style>
+</head>
+<body>
+<div id="viewport" aria-label="Knowledge map. Drag to pan, scroll to zoom.">
+  <div id="world">
+    <svg id="edges" viewBox="-2000 -2000 4000 4000" aria-hidden="true"></svg>
+  </div>
+</div>
+
+<div class="chrome" id="brand">
+  <h1>Learning Hub</h1>
+  <p>Everything Claude has taught, as one map</p>
+</div>
+<div class="chrome" id="controls">
+  <input id="search" type="search" placeholder="Filter topics…" aria-label="Filter topics">
+  <button class="theme-btn" id="themeBtn" aria-label="Toggle color theme">◐ theme</button>
+</div>
+<div class="chrome" id="hint"></div>
+<div class="chrome" id="detail" role="status"></div>
+
+<script>
+/* ================= DATA ==================
+   To add a lesson: push one object here. Nothing else in this file changes.
+   { slug, title, summary, category, date, links?: [other slugs] }          */
+const TOPICS = [
+  {
+    slug: "grpc",
+    title: "gRPC",
+    summary: "<b>gRPC</b> — contract-first RPC over HTTP/2 with Protobuf. Replaces the sync HTTP leg between Platforms and InfrastructureServices; RabbitMQ keeps the async events.",
+    category: "Communication",
+    date: "2026-07-23",
+    links: ["service-mesh", "service-discovery"]
+  },
+  {
+    slug: "service-mesh",
+    title: "Service Mesh",
+    summary: "<b>Service Mesh</b> — sidecar proxies (data plane) + a control plane governing all east-west traffic: mTLS, retries, canary routing, uniform metrics. Complements YARP (north-south); competes with the Microtec.* packages' library approach.",
+    category: "Communication",
+    date: "2026-07-23",
+    links: ["sidecar"]
+  },
+  {
+    slug: "service-discovery",
+    title: "Service Discovery",
+    summary: "<b>Service Discovery</b> — how a caller finds a healthy instance at runtime: registry + health checks, client-side vs server-side. Microtec today = static config (ApiUrls); next step = Microsoft.Extensions.ServiceDiscovery logical names.",
+    category: "Communication",
+    date: "2026-07-23",
+    links: ["service-mesh"]
+  },
+  {
+    slug: "sidecar",
+    title: "Sidecar Pattern",
+    summary: "<b>Sidecar Pattern</b> — a helper container beside the app (same pod, shared localhost & lifecycle) owning cross-cutting concerns: proxy, ambassador, adapter, agent. The building block of meshes and Dapr — vs the library approach Microtec uses today.",
+    category: "Architecture",
+    date: "2026-07-23",
+    links: []
+  }
+];
+
+/* Categories with no topics yet — rendered as ghost branches to show where the map grows. */
+const PLANNED = ["Architecture", "Data & Persistence", "Security", "Operations", ".NET Internals"];
+
+/* ================= MAP ================== */
+(function () {
+  const KEY = "learning-theme";
+  const root = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+  else if (matchMedia("(prefers-color-scheme: light)").matches) root.dataset.theme = "light";
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
+
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const world = document.getElementById("world");
+  const svg = document.getElementById("edges");
+  const viewport = document.getElementById("viewport");
+  const detail = document.getElementById("detail");
+  document.getElementById("hint").textContent =
+    TOPICS.length + (TOPICS.length === 1 ? " topic" : " topics") +
+    " · ask Claude to teach you something new and the map grows";
+
+  /* ---- layout: hub center, categories on a ring, topics fanned outward ---- */
+  const cats = [...new Set(TOPICS.map(t => t.category))];
+  const ghostCats = PLANNED.filter(c => !cats.includes(c));
+  const ring = cats.concat(ghostCats);
+  const R1 = 250, R2 = 195;
+  const nodes = [];   // {x, y, el, edge?, parent?, phase, amp, isDrifting}
+
+  function makeNode(cls, x, y, html, href) {
+    const wrap = document.createElement("div");
+    wrap.className = "node " + cls;
+    wrap.style.left = x + "px";
+    wrap.style.top = y + "px";
+    const inner = href ? document.createElement("a") : document.createElement("span");
+    inner.className = "node-inner";
+    if (href) inner.href = href;
+    inner.innerHTML = html;
+    wrap.appendChild(inner);
+    world.appendChild(wrap);
+    return wrap;
+  }
+  function makeEdge(x1, y1, x2, y2, cls) {
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    if (cls) p.setAttribute("class", cls);
+    p.setAttribute("d", edgeD(x1, y1, x2, y2));
+    svg.appendChild(p);
+    return p;
+  }
+  function edgeD(x1, y1, x2, y2) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    // gentle curve: control point pushed perpendicular a touch
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    const cx = mx - dy / len * len * 0.08, cy = my + dx / len * len * 0.08;
+    return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+  }
+
+  // hub
+  const hub = makeNode("hub", 0, 0, "Mohamed’s<br>Learning Map");
+  hub.style.animationDelay = "0ms";
+
+  let entranceIdx = 0;
+  const stepDelay = 70;
+
+  ring.forEach((cat, i) => {
+    const angle = -Math.PI / 2 + (i * 2 * Math.PI) / ring.length;
+    const cx = Math.cos(angle) * R1, cy = Math.sin(angle) * R1;
+    const isGhost = ghostCats.includes(cat);
+    const edge = makeEdge(0, 0, cx, cy, "grow");
+    const el = makeNode("cat" + (isGhost ? " ghost" : ""), cx, cy, cat);
+    el.style.animationDelay = (++entranceIdx * stepDelay) + "ms";
+    prepDraw(edge, entranceIdx * stepDelay);
+    const catNode = { x: cx, y: cy, el, edge, parent: { x: 0, y: 0 }, phase: Math.random() * Math.PI * 2, amp: isGhost ? 2 : 3, cat, children: [] };
+    nodes.push(catNode);
+    if (isGhost) { el.style.opacity = ""; if (!reduceMotion) el.style.animationDelay = (entranceIdx * stepDelay) + "ms"; }
+
+    // topics of this category, fanned along the outward direction
+    const topics = TOPICS.filter(t => t.category === cat);
+    topics.forEach((t, j) => {
+      const spread = topics.length === 1 ? 0 : (j - (topics.length - 1) / 2) * (Math.PI / 5.5 / Math.max(1, topics.length - 1) * (topics.length - 1));
+      const ta = angle + spread;
+      const tx = cx + Math.cos(ta) * R2, ty = cy + Math.sin(ta) * R2;
+      const tEdge = makeEdge(cx, cy, tx, ty, "grow");
+      const tEl = makeNode("topic", tx, ty,
+        t.title + '<span class="date">' + t.date + "</span>", "topics/" + t.slug + ".html");
+      tEl.style.animationDelay = (++entranceIdx * stepDelay) + "ms";
+      prepDraw(tEdge, entranceIdx * stepDelay);
+      const tn = { x: tx, y: ty, el: tEl, edge: tEdge, parent: catNode, phase: Math.random() * Math.PI * 2, amp: 3.5, topic: t };
+      catNode.children.push(tn);
+      nodes.push(tn);
+
+      tEl.addEventListener("pointerenter", () => { detail.innerHTML = t.summary; detail.classList.add("show"); });
+      tEl.addEventListener("pointerleave", () => detail.classList.remove("show"));
+      tEl.querySelector("a").addEventListener("focus", () => { detail.innerHTML = t.summary; detail.classList.add("show"); });
+      tEl.querySelector("a").addEventListener("blur", () => detail.classList.remove("show"));
+    });
+  });
+
+  // related-topic links (faint dashed)
+  const bySlug = {};
+  nodes.forEach(n => { if (n.topic) bySlug[n.topic.slug] = n; });
+  TOPICS.forEach(t => (t.links || []).forEach(other => {
+    const a = bySlug[t.slug], b = bySlug[other];
+    if (a && b) makeEdge(a.x, a.y, b.x, b.y, "rel");
+  }));
+
+  function prepDraw(path, delay) {
+    if (reduceMotion) return;
+    const len = path.getTotalLength();
+    path.style.strokeDasharray = len;
+    path.style.strokeDashoffset = len;
+    path.classList.add("grow");
+    requestAnimationFrame(() => setTimeout(() => { path.style.strokeDashoffset = "0"; }, delay));
+    // clean up so filter-dim transitions don't fight the dasharray later
+    setTimeout(() => { path.style.strokeDasharray = ""; path.style.strokeDashoffset = ""; }, delay + 900);
+  }
+
+  /* ---- idle drift ---- */
+  if (!reduceMotion) {
+    let start = performance.now();
+    (function drift(now) {
+      const t = (now - start) / 1000;
+      for (const n of nodes) {
+        const dx = Math.sin(t * 0.5 + n.phase) * n.amp;
+        const dy = Math.cos(t * 0.38 + n.phase * 1.7) * n.amp;
+        n.dx = dx; n.dy = dy;
+        n.el.style.translate = dx + "px " + dy + "px";
+        if (n.edge) {
+          const p = n.parent;
+          n.edge.setAttribute("d", edgeD(p.x + (p.dx || 0), p.y + (p.dy || 0), n.x + dx, n.y + dy));
+        }
+      }
+      requestAnimationFrame(drift);
+    })(start);
+  }
+
+  /* ---- pan & zoom ---- */
+  let panX = 0, panY = 0;
+  let scale = Math.max(0.55, Math.min(1, Math.min(innerWidth, innerHeight) / 1000));
+  function apply() { world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`; }
+  apply();
+
+  let dragging = false, lx = 0, ly = 0, moved = 0;
+  viewport.addEventListener("pointerdown", e => {
+    dragging = true; moved = 0; lx = e.clientX; ly = e.clientY;
+    viewport.classList.add("dragging");
+    // Capturing on a node press would retarget the click and kill link navigation —
+    // only capture when the drag starts on the background.
+    if (!e.target.closest(".node")) viewport.setPointerCapture(e.pointerId);
+  });
+  viewport.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    panX += e.clientX - lx; panY += e.clientY - ly;
+    moved += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly);
+    lx = e.clientX; ly = e.clientY;
+    apply();
+  });
+  function endDrag() { dragging = false; viewport.classList.remove("dragging"); }
+  viewport.addEventListener("pointerup", endDrag);
+  viewport.addEventListener("pointercancel", endDrag);
+  // swallow accidental link clicks after a drag
+  world.addEventListener("click", e => { if (moved > 6) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+  viewport.addEventListener("wheel", e => {
+    e.preventDefault();
+    const prev = scale;
+    scale = Math.min(2.2, Math.max(0.35, scale * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
+    // zoom toward cursor
+    const cx = e.clientX - innerWidth / 2, cy = e.clientY - innerHeight / 2;
+    panX = cx - (cx - panX) * (scale / prev);
+    panY = cy - (cy - panY) * (scale / prev);
+    apply();
+  }, { passive: false });
+
+  /* ---- search filter ---- */
+  const search = document.getElementById("search");
+  search.addEventListener("input", () => {
+    const q = search.value.trim().toLowerCase();
+    for (const n of nodes) {
+      if (!n.topic) {
+        // dim a category if it has topic children and none match
+        if (n.children && n.children.length) {
+          const anyHit = !q || n.children.some(c => match(c.topic, q));
+          n.el.classList.toggle("dim", !anyHit);
+          if (n.edge) n.edge.style.opacity = anyHit ? "" : "0.1";
+        }
+        continue;
+      }
+      const hit = !q || match(n.topic, q);
+      n.el.classList.toggle("dim", !hit);
+      if (n.edge) n.edge.style.opacity = hit ? "" : "0.1";
+    }
+  });
+  function match(t, q) {
+    return t.title.toLowerCase().includes(q) ||
+           t.category.toLowerCase().includes(q) ||
+           t.summary.toLowerCase().includes(q);
+  }
+})();
+</script>
+</body>
+</html>
